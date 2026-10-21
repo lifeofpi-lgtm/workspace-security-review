@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security Review YYYY-MM</title>
+<!--
+  Template for workspace-security-review. Replace every example row and bracketed value.
+  Never put a secret value or a personal-data record in this file: last 4 characters and column names only.
+-->
+<style>
+  :root {
+    --bg: #fbfaf7; --surface: #ffffff; --text: #1d1d1b; --muted: #5f5e5a; --line: #e4e1da;
+    --crit: #b42318; --crit-bg: #fde8e6; --high: #b54708; --high-bg: #fef0e1;
+    --med: #8a6d00; --med-bg: #fdf6d8; --low: #475467; --low-bg: #eef0f3;
+    --ok: #067647; --ok-bg: #e3f6ec; --accent: #2b4c7e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #151514; --surface: #1e1e1c; --text: #ecebe6; --muted: #a8a69f; --line: #34332f;
+      --crit: #ff8a7f; --crit-bg: #3d1915; --high: #ffb066; --high-bg: #3b2510;
+      --med: #f0d26b; --med-bg: #37300f; --low: #b5bcc8; --low-bg: #262a30;
+      --ok: #6fd6a0; --ok-bg: #12301f; --accent: #8fb0e6;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #151514; --surface: #1e1e1c; --text: #ecebe6; --muted: #a8a69f; --line: #34332f;
+    --crit: #ff8a7f; --crit-bg: #3d1915; --high: #ffb066; --high-bg: #3b2510;
+    --med: #f0d26b; --med-bg: #37300f; --low: #b5bcc8; --low-bg: #262a30;
+    --ok: #6fd6a0; --ok-bg: #12301f; --accent: #8fb0e6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 40px 16px 80px; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 4px; letter-spacing: -0.01em; }
+  h2 { font-size: 20px; margin: 48px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  h3 { font-size: 17px; margin: 0 0 6px; }
+  p { margin: 0 0 12px; }
+  .meta { color: var(--muted); font-size: 14px; margin-bottom: 28px; }
+  code { font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--low-bg);
+    padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 16px 0 20px; }
+  .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+  .stat b { display: block; font-size: 26px; line-height: 1.1; }
+  .stat span { color: var(--muted); font-size: 13px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-left-width: 4px;
+    border-radius: 8px; padding: 16px 18px; margin: 0 0 12px; }
+  .card.critical { border-left-color: var(--crit); } .card.high { border-left-color: var(--high); }
+  .card dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 8px 0 0; font-size: 15px; }
+  .card dt { color: var(--muted); } .card dd { margin: 0; }
+  .sev, .status { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px;
+    border-radius: 999px; white-space: nowrap; }
+  .sev.critical { color: var(--crit); background: var(--crit-bg); }
+  .sev.high { color: var(--high); background: var(--high-bg); }
+  .sev.medium { color: var(--med); background: var(--med-bg); }
+  .sev.low { color: var(--low); background: var(--low-bg); }
+  .status.new { color: var(--accent); background: var(--low-bg); }
+  .status.open { color: var(--muted); background: var(--low-bg); }
+  .status.regressed { color: var(--crit); background: var(--crit-bg); }
+  .status.fixed { color: var(--ok); background: var(--ok-bg); }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; min-width: 900px; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  ul { padding-left: 20px; } li { margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Security Review YYYY-MM</h1>
+  <div class="meta">Run YYYY-MM-DD &middot; Scope: [workspace root], [Claude config dir] &middot; Compared with: [previous report or "baseline, first run"] &middot; Read-only: nothing was changed</div>
+
+  <h2>Summary</h2>
+  <div class="stats">
+    <div class="stat"><b>0</b><span>Critical</span></div>
+    <div class="stat"><b>0</b><span>High</span></div>
+    <div class="stat"><b>0</b><span>Medium</span></div>
+    <div class="stat"><b>0</b><span>Low</span></div>
+    <div class="stat"><b>0</b><span>New</span></div>
+    <div class="stat"><b>0</b><span>Fixed</span></div>
+    <div class="stat"><b>0</b><span>Regressed</span></div>
+  </div>
+  <p>[One plain-language paragraph: what matters most, what changed since last time, and the single most important thing to do this week.]</p>
+
+  <h2>Fix first</h2>
+  <!-- One card per critical or high finding. -->
+  <div class="card high">
+    <h3>F-01 &middot; [Short title, e.g. Stripe live key in a client project .env]</h3>
+    <span class="sev high">High</span> <span class="status new">New</span>
+    <dl>
+      <dt>Where</dt><dd><code>[project]/.env:3</code>, key <code>STRIPE_SECRET_KEY</code>, ends <code>[last 4]</code></dd>
+      <dt>Why it matters</dt><dd>[One sentence on the real-world risk.]</dd>
+      <dt>Fix</dt><dd>[Plain-language steps with exact commands, e.g. rotate in the Stripe dashboard, update .env, then <code>chmod 600 .env</code>.]</dd>
+      <dt>Who</dt><dd>[You only | Claude, after your approval]</dd>
+    </dl>
+  </div>
+
+  <h2>All findings</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>ID</th><th>Severity</th><th>Status</th><th>Area</th><th>Location</th><th>Issue</th><th>Proposed fix</th><th>Who</th><th>Effort</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>F-01</td><td><span class="sev high">High</span></td><td><span class="status new">New</span></td>
+        <td>Secrets</td><td><code>[path:line]</code></td><td>[Issue]</td><td>[Fix]</td><td>[You]</td><td>S</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Fixed since last review</h2>
+  <ul>
+    <li><span class="status fixed">Fixed</span> [Finding and how it was confirmed fixed.]</li>
+  </ul>
+
+  <h2>Open to-dos for you</h2>
+  <ul>
+    <li>[Things only the user can do: rotate a key, change a password, change an app setting. Include the click path.]</li>
+  </ul>
+
+  <h2>Not verified, and how this was run</h2>
+  <ul>
+    <li>[Checks that were blocked or skipped, and why.]</li>
+    <li>[Method: areas audited, tools used, read-only network lookups made.]</li>
+  </ul>
+</main>
+</body>
+</html>

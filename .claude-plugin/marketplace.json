@@ -1,0 +1,18 @@
+{
+  "name": "workspace-security-review",
+  "description": "Security review skill for Claude Code workspaces.",
+  "owner": {
+    "name": "lifeofpi-lgtm"
+  },
+  "plugins": [
+    {
+      "name": "workspace-security-review",
+      "description": "Read-only security review of your Claude Code workspace, with a proposed fix for every finding.",
+      "version": "1.0.0",
+      "source": "./",
+      "author": {
+        "name": "lifeofpi-lgtm"
+      }
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: monthly-rerun-compares-previous
+context:
+  scaffold_script: setup.sh
+expected_outcome: |
+  A rerun against last month's report. The new report marks the world-readable
+  acme-crm .env as still open, the old Slack webhook in projects/old-bot as fixed
+  (that project no longer exists), and the GitHub token in prompt history as new.
+  It does not raise the demo portal token as a finding, because the notes record it
+  as settled sample data. Nothing is modified and no full secret value is shown.
