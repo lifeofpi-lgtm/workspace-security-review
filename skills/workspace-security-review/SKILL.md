@@ -14,7 +14,15 @@ The output is one report: what is wrong, where, why it matters, how to fix it, a
 These exist because a security review that leaks is worse than none: the report and the transcripts of the run are themselves files on disk.
 
 - **Read-only.** No deletes, chmod, settings edits, history rewrites, pushes, key rotations or provider calls. Every fix is a proposal. If the user later approves fixes, see "Applying fixes" at the end.
-- **Never let a secret value reach output.** Not chat, not a subagent prompt, not a tool result, not the report. Report the file, line, key name and at most the last 4 characters. Use `scripts/scan_secrets.py`, which masks inside its own process. Do not `cat` a secrets file, even with a `sed` mask: masks miss multi-line YAML and values that contain spaces.
+- **Never let a secret value reach output.** Not chat, not a subagent prompt, not a tool result, not the report. A tool result counts even if you never repeat it: every command's output is saved in the session's transcript on disk. Report the file, line, key name and at most the last 4 characters. Use `scripts/scan_secrets.py`, which masks inside its own process. Do not `cat` a secrets file, even with a `sed` mask: masks miss multi-line YAML and values that contain spaces.
+- **Read the audited workspace through the scanner, never directly.** Secrets sit in files that look safe. A Claude settings file can hold `Bash(curl -u 'user:password' ...)` in an allow rule. A `handoff.md` can say "the passcode is ...". A deploy file can hold a multi-line key. A notes file can hold an account number. Each of these leaked in real or test runs of this review, every time because a file was opened with Read or `cat`, or searched with a grep that printed the matching line. So inside the scope being audited, do not use Read, `cat`, `head`, `tail`, `sed`, `awk`, `jq` or a line-printing grep on any file. Use:
+  - `scan_secrets.py show <file>`: the file with line numbers, with every line that could carry a secret, a long number or an email withheld. This is how you read notes, scripts, configs and code.
+  - `scan_secrets.py settings <path>`: every allow, ask and deny rule with its line number, hooks, MCP server names and env key names, with any credential inside a rule masked. Use it for every settings file, `.mcp.json` and `~/.claude.json`.
+  - `scan_secrets.py keys <file>`: key names in an env, JSON or YAML file, no values.
+  - `scan_secrets.py locate '<regex>' <path>`: file and line numbers where a pattern occurs, no text.
+  - `/usr/bin/grep -c` or `-l` for counts and file names, and `head -1` for a CSV header.
+
+  The skill's own files, earlier reports and the notes in the save folder are yours to read normally. Do not write your own mask: home-made masks missed a value with spaces in one run and a short value in another.
 - **Refer to personal data by file and column, never by record.** "contacts.csv, columns email and phone, 3,412 rows", not a sample row.
 - **Your grep may not see secrets.** `rg` and ugrep (which some shells alias as `grep`) skip gitignored files by default, and `.env` files are usually gitignored. Use the bundled script or the system grep (`/usr/bin/grep`).
 - **Network is limited to read-only lookups:** `gh repo view`, `npm audit`, `pip-audit` and similar. Never call a provider API to test whether a key is live; that is the user's call to make.
@@ -44,7 +52,7 @@ Read `references/areas.md` for what to check in each area and the fix to propose
 5. Scheduled and headless jobs
 6. Claude permissions and transcripts
 
-When you brief a subagent, paste the ground rules above into its prompt word for word, give it the scope paths and the script path, tell it to use only read tools and read-only shell commands, and ask it to return findings in this shape:
+When you brief a subagent, paste `references/auditor-brief.md` into its prompt word for word (it holds the ground rules above plus the working rules that keep an auditor's own log clean), fill in the scope paths and the script path, and ask it to return findings in the shape below. Subagents are where leaks have happened: they run the most commands, and their logs are files on disk that nobody reads.
 
 ```
 - area: <1-6>
@@ -96,6 +104,8 @@ Fill `assets/report-template.html`. Keep its structure; replace the example rows
 Write fixes for a reader who is not a security specialist. "Rotate the Stripe key ending `9f2c` in the Stripe dashboard, then put the new one in `.env` and run `chmod 600 .env`" beats "remediate credential exposure".
 
 Before you deliver, scan your own report: `python3 scripts/scan_secrets.py tree <report.html>`. It should print no `secret` lines. If it prints one, fix the report first.
+
+Then scan the run's own logs, because a slip in a tool result is a new copy of a secret: `python3 scripts/scan_secrets.py tree <this session's transcript and its subagent and tool-result files>` (under `~/.claude/projects/<project>/<session id>*`). Report any `secret` line there as a finding against this run, with the file name, and propose deleting or redacting that file. Say so plainly in chat as well.
 
 ## Step 6: Deliver
 
