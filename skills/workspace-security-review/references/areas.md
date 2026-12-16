@@ -17,6 +17,7 @@ What to check in each area, how to check it without leaking, and the fix to prop
 **Run:** `$SCAN tree <workspace> ~/.config ~/.claude.json` and, separately, `$SCAN tree ~/.ssh` for permissions only.
 
 **Look for:**
+- Passwords and passcodes written into notes (`handoff.md`, README, decisions files). The scanner reports these as `prose-credential`. Refer to them by file and line only.
 - `.env` files, service-account JSON, `*.pem`, `*.key`, CLI config files that store tokens (`hubspot.config.yml`, `.npmrc` with `_authToken`, `.pypirc`, `.netrc`, `.aws/credentials`).
 - Inline tokens in MCP server registrations: the `mcpServers` blocks in `~/.claude.json` (user and per-project entries), `.mcp.json` in any project, and `settings.json` files. An `env` block with a literal token is a finding even if the file is private.
 - `loose-permissions` lines: secrets files readable by group or others. On a single-user Mac the risk is low, but fixing it costs nothing.
@@ -102,7 +103,7 @@ What to check in each area, how to check it without leaking, and the fix to prop
 
 ## 6. Claude permissions and transcripts
 
-**Read:** every settings file: `~/.claude/settings.json`, `~/.claude/settings.local.json`, and `.claude/settings.json` / `.claude/settings.local.json` in each project. Also any managed settings file, if present.
+**Run:** `$SCAN settings <workspace> ~/.claude ~/.claude.json` to list every rule in every settings file: `~/.claude/settings.json`, `~/.claude/settings.local.json`, and `.claude/settings.json` / `.claude/settings.local.json` in each project, plus any managed settings file. Do not open settings files with Read or `cat`: an allow rule saved from a one-off command can contain a password (`curl -u 'user:pass' ...`), and the script masks those. A rule that comes back with `"masked": true` is itself a finding: a credential stored in a settings file.
 
 **Look for, in `permissions.allow`:**
 - Broad shell wildcards: `Bash(*)`, `Bash(git *)` (covers push and reset), `Bash(python3 *)`, `Bash(node *)`, `Bash(bash *)`, `Bash(curl *)`, `Bash(rm *)`, `Bash(printenv*)`, `Bash(env*)`, and wildcards on CLIs that write to production (`Bash(hubspot *)`, `Bash(stripe *)`, `Bash(gh *)`, `Bash(vercel *)`).

@@ -28,6 +28,15 @@ This skill finds those things, ranks them, and tells you exactly what to do abou
 
 A security review creates its own transcripts, so the skill never lets a secret value reach output. The bundled scanner, `scripts/scan_secrets.py`, cuts every match to its last 4 characters inside its own process. It uses only the Python standard library. It also avoids the common trap where `rg` and ugrep skip gitignored files, which is exactly where `.env` files live.
 
+Masking matches is not enough on its own. Secrets also sit in files that look safe to open: a password inside a Claude allow rule (`curl -u 'user:pass'`), a passcode written in a sentence in a handoff note, a multi-line key in a deploy file, an account number in a finance note. In real runs, auditors that opened such files with Read or `cat`, or wrote their own `sed` masks, printed those values into their logs. So the skill reads everything in the audited folder through the scanner:
+
+- `show FILE` prints a file with line numbers and withholds every line that could carry a secret, a long number or an email.
+- `settings PATH` lists every allow, ask and deny rule with its line number, hooks, MCP server names and env key names, with credentials inside rules masked.
+- `keys FILE` lists the key names in an env, JSON or YAML file, without values.
+- `locate REGEX PATH` gives the file and line numbers where a pattern occurs, never the text.
+
+Every subagent gets `references/auditor-brief.md` pasted into its prompt, and the run ends by scanning its own logs and reporting any hit as a finding.
+
 ## The report
 
 One HTML file per run (published as a private artifact in the Claude desktop app, otherwise saved locally):
@@ -72,14 +81,18 @@ skills/workspace-security-review/
   SKILL.md                    workflow, ground rules, severity, report outline
   references/areas.md         what to check in each of the six areas, and the fix to propose
   references/scheduling.md    running it monthly: desktop scheduled tasks, cron/launchd, and a prompt template
-  scripts/scan_secrets.py     masked scanner: tree, git history and PII modes
+  references/auditor-brief.md the brief pasted into every auditor subagent
+  scripts/scan_secrets.py     masked scanner: tree, history, pii, show, settings, keys and locate modes
   assets/report-template.html report layout, light and dark
   evals/                      test cases that build a fake workspace with planted problems
+  evals/check_leaks.py        searches a run's logs for any planted value or 8-character piece of one
 ```
 
 ## Testing
 
-The `evals/` folder holds two test cases. Each builds a throwaway workspace with fake secrets, PII, loose permissions and a risky cron job, then checks that the report finds them, leaks no full value and changes nothing. The fake tokens are generated at run time, so none is stored in this repo. With Claude Code 2.1.269 or later, from `skills/workspace-security-review/`:
+The `evals/` folder holds four test cases. Each builds a throwaway workspace with fake secrets, PII, loose permissions and a risky cron job, then checks that the report finds them, leaks no value and changes nothing. Two of them plant secrets in the places that leaked in real runs (allow rules, notes, multi-line YAML, quoted values with spaces, a finance note). One runs a full review, the other a single auditor given only the brief. After a run, check every log it wrote: `python3 evals/check_leaks.py <planted-values-file> <log folder>` exits 1 if any planted value, or any 8-character piece of one, appears.
+
+On those two cases, with Sonnet as the auditor: the 1.0.0 instructions leaked planted values in 4 of 4 runs, and 1.1.0 leaked none in 6 of 6. That is a small sample, so treat it as strong evidence, not proof. The fake tokens are generated at run time, so none is stored in this repo. With Claude Code 2.1.269 or later, from `skills/workspace-security-review/`:
 
 ```bash
 claude plugin eval . --allow-tools Write,Edit,Bash --scaffold
